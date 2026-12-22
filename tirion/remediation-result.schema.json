@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "status": { "type": "string", "enum": ["not_reproduced", "blocked", "quality_failed", "pr_opened", "awaiting_checks"] },
+    "reproduced": { "type": "boolean" },
+    "rootCause": { "type": "string" },
+    "fixSummary": { "type": "string" },
+    "changedFiles": { "type": "array", "items": { "type": "string" } },
+    "regressionTest": { "type": "string" },
+    "applicationTests": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["passed", "failed", "not_run"] },
+        "command": { "type": "string" },
+        "summary": { "type": "string" }
+      },
+      "required": ["status", "command", "summary"],
+      "additionalProperties": false
+    },
+    "sonarqube": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["passed", "failed", "unavailable", "not_run"] },
+        "summary": { "type": "string" }
+      },
+      "required": ["status", "summary"],
+      "additionalProperties": false
+    },
+    "branch": { "type": ["string", "null"] },
+    "pullRequestUrl": { "type": ["string", "null"] },
+    "pullRequestChecks": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["passed", "pending", "failed", "not_run"] },
+        "summary": { "type": "string" }
+      },
+      "required": ["status", "summary"],
+      "additionalProperties": false
+    },
+    "approvals": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["satisfied", "pending", "not_required", "not_checked"] },
+        "summary": { "type": "string" }
+      },
+      "required": ["status", "summary"],
+      "additionalProperties": false
+    },
+    "merged": { "type": "boolean" },
+    "summary": { "type": "string" }
+  },
+  "required": ["status", "reproduced", "rootCause", "fixSummary", "changedFiles", "regressionTest", "applicationTests", "sonarqube", "branch", "pullRequestUrl", "pullRequestChecks", "approvals", "merged", "summary"],
+  "additionalProperties": false
+}

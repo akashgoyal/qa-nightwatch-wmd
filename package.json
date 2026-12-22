@@ -1,0 +1,21 @@
+{
+  "name": "omega-qa-watch-team",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Crash-resilient overnight QA deployment watcher and regression investigator built with Omega.",
+  "scripts": {
+    "start": "node --experimental-strip-types omega/src/index.ts",
+    "test": "node --experimental-strip-types --test omega/tests/watcher.test.ts omega/tests/workflow.test.ts omega/tests/tirion.test.ts omega/tests/github.test.ts",
+    "lint": "node --experimental-strip-types --check omega/src/index.ts && node --experimental-strip-types --check omega/src/logger.ts && node --experimental-strip-types --check omega/config/agents.ts && node --experimental-strip-types --check omega/config/schedule.ts && node --experimental-strip-types --check omega/agents/qa-watcher.ts && node --experimental-strip-types --check omega/agents/qa-investigator.ts && node --experimental-strip-types --check omega/workflows/deployment-watch.ts && node --experimental-strip-types --check omega/workflows/qa-validation.ts && node --experimental-strip-types --check omega/tools/github.ts && node --experimental-strip-types --check omega/tools/github-deployments.ts && node --experimental-strip-types --check omega/tools/sonarqube.ts && node --experimental-strip-types --check omega/tools/qa-runner.ts && node --experimental-strip-types --check omega/tools/tirion.ts && node --experimental-strip-types --check omega/tools/tirion-cli.ts && node --experimental-strip-types --check omega/tools/tirion-remediation.ts && node --experimental-strip-types --check omega/memory/schemas.ts && node --experimental-strip-types --check omega/tests/watcher.test.ts && node --experimental-strip-types --check omega/tests/workflow.test.ts && node --experimental-strip-types --check omega/tests/tirion.test.ts && node --experimental-strip-types --check omega/tests/github.test.ts && bash -n scripts/deploy-qa.sh && bash -n scripts/start-omega.sh && bash -n scripts/run-qa-tests.sh && bash -n scripts/simulate-qa-regression.sh"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "latest",
+    "@future-agi/omega-memory": "latest",
+    "@future-agi/omega-sdk": "latest",
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

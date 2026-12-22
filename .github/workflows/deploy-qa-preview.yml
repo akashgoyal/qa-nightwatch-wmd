@@ -1,0 +1,110 @@
+name: QA preview
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['loan-app/**', 'sonar-project.properties', '.github/workflows/deploy-qa-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: qa-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r loan-app/requirements.txt
+      - run: python -m pytest -q
+        working-directory: loan-app
+  sonar:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: -Dsonar.qualitygate.wait=true
+  deploy:
+    needs: [test, sonar]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Publish QA image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$COMMIT_SHA"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image" loan-app
+          docker push "$image"
+          echo "IMAGE_REF=$image" >> "$GITHUB_ENV"
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s
+' "$SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s
+' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+      - name: Register deployment
+        id: register
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node --experimental-strip-types omega/tools/github-deployments.ts register
+      - name: Deploy QA
+        id: deploy
+        env:
+          QA_SSH_HOST: ${{ secrets.QA_SSH_HOST }}
+          QA_SSH_USER: ${{ secrets.QA_SSH_USER }}
+          QA_SSH_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+          QA_REGISTRY_USER: ${{ secrets.QA_REGISTRY_USER }}
+          QA_REGISTRY_TOKEN: ${{ secrets.QA_REGISTRY_TOKEN }}
+          QA_BASE_URL_TEMPLATE: ${{ vars.QA_BASE_URL_TEMPLATE }}
+          QA_PORT_BASE: ${{ vars.QA_PORT_BASE }}
+          QA_SSH_PORT: ${{ vars.QA_SSH_PORT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/deploy-qa.sh
+      - name: Record success
+        if: steps.deploy.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QA_URL: ${{ steps.deploy.outputs.qa_url }}
+        run: node --experimental-strip-types omega/tools/github-deployments.ts status success "$QA_URL"
+      - name: Record failure
+        if: failure() && steps.register.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node --experimental-strip-types omega/tools/github-deployments.ts status failure
+      - name: Upload deployment record
+        if: always() && steps.register.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-deployment-${{ github.run_id }}
+          path: runs/deployments/
+          retention-days: 30

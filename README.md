@@ -26,7 +26,7 @@ Architecture, setup, and the demo walkthrough are split into [`docs/architecture
 1. Install Node.js 22.18 or later (required by the installed Omega SDK).
 2. Install dependencies: `npm install`.
 3. Copy `.env.example` to `.env` and set `GITHUB_TOKEN` and `GITHUB_REPOSITORIES`. The GitHub token needs read access to PRs, deployments, deployment statuses, and changed-file patches.
-4. Set `OMEGA_MODEL` and the matching model-provider API key, plus `SONAR_HOST_URL` and `SONAR_TOKEN` for PR new-code findings. Set `SONAR_PROJECT_KEY` (default `omega-qa-watch-team`). Missing Sonar credentials are reported as unavailable evidence, not treated as zero findings.
+4. Set `OMEGA_MODEL` and the matching model-provider API key, plus `SONAR_HOST_URL` and `SONAR_TOKEN` for PR new-code findings. Set `SONAR_PROJECT_KEY` (default `akashgoyal_qa-nightwatch-wmd`). Missing Sonar credentials are reported as unavailable evidence, not treated as zero findings.
 5. For runtime remediation, install the Tirion CLI and configure its model/provider. Set `TIRION_WORKSPACES_ROOT` to an absolute directory containing checkouts at `<owner>/<repository>` (for example, `<root>/future-agi/omega`). The target checkout must be clean and at the exact deployed SHA; Omega blocks the invocation otherwise. `TIRION_CLI` optionally overrides the executable name/path. Tirion runs with `--mode build`, `--format result-json`, a structured output schema, and `--prompt-permission-mode fail-on-ask`.
 6. Configure GitHub write access separately in Tirion/`gh` for branch and PR creation, and ensure Tirion can run the target project's SonarQube analysis. The watcher’s `GITHUB_TOKEN` is read-only and is deliberately removed from Tirion's child environment. The CLI does not approve permission prompts: pre-authorized Tirion workspace rules must permit the needed operations, or the remediation stops and reports the actual blocked outcome. Do not add broad allow rules just to make automation pass.
 7. Set `QA_ENVIRONMENT` to the deployment environment used by your workflow. The default `qa` also matches per-PR `qa-pr-*` environments. Set `QA_PR_LABEL` if only labeled PRs should be watched.
@@ -65,7 +65,7 @@ For a same-repository PR, the workflow registers a GitHub Deployment with `ref` 
 Set these repository or organization Actions secrets:
 
 - `SONAR_HOST_URL`: base URL of the SonarQube server.
-- `SONAR_TOKEN`: project analysis token with permission to analyze `omega-qa-watch-team`.
+- `SONAR_TOKEN`: project analysis token with permission to analyze `akashgoyal_qa-nightwatch-wmd`.
 - `QA_SSH_HOST`: trusted, externally reachable QA Docker host name or address.
 - `QA_SSH_USER`: dedicated SSH user that can manage Docker containers and volumes on that host (Docker-group membership grants root-equivalent access; use a dedicated host/user and protect the key accordingly).
 - `QA_SSH_PRIVATE_KEY`: private key for that user.
@@ -81,7 +81,7 @@ Set these Actions variables:
 - `QA_PORT_BASE`: optional numeric base port, default `20000`. Reserve the resulting `QA_PORT_BASE + PR number` range in the host firewall. Values outside 1024–65535 fail safely.
 - `QA_SSH_PORT`: optional SSH port, default `22`.
 
-The QA host must have Docker installed, allow the SSH user to operate Docker, be able to pull from GHCR, and permit inbound access to the allocated QA ports. The deploy script starts the sample in QA mode (`MIN_CREDIT_SCORE=720`) and gives each PR a persistent, isolated volume. Set SonarQube project key `omega-qa-watch-team` and the Sonar URL/token secrets before merging the workflow. `omega/tools/github-deployments.ts` stores run metadata under `runs/deployments/` and the workflow uploads that JSON record as a 30-day artifact.
+The QA host must have Docker installed, allow the SSH user to operate Docker, be able to pull from GHCR, and permit inbound access to the allocated QA ports. The deploy script starts the sample in QA mode (`MIN_CREDIT_SCORE=720`) and gives each PR a persistent, isolated volume. Set SonarQube project key `akashgoyal_qa-nightwatch-wmd` and the Sonar URL/token secrets before merging the workflow. `omega/tools/github-deployments.ts` stores run metadata under `runs/deployments/` and the workflow uploads that JSON record as a 30-day artifact.
 
 The existing Omega watcher recognizes `qa-pr-*` environments even when `QA_ENVIRONMENT=qa`, and only processes deployments whose API `sha`/payload commit SHA equals the current PR head SHA. This prevents stale validation results from being attributed to a later commit.
 

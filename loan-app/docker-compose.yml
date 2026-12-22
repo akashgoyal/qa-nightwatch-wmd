@@ -1,0 +1,13 @@
+services:
+  loan-api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - ${APP_CONFIG:-.env.dev.example}
+    volumes:
+      - loan-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  loan-data:

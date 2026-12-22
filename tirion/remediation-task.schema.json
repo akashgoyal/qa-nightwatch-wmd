@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Omega Tirion Remediation Task",
+  "type": "object",
+  "properties": {
+    "protocol": { "const": "omega-tirion-remediation-task/v1" },
+    "taskId": { "type": "string", "pattern": "^qa-remediation-[a-f0-9]{16}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "reason": { "const": "reproducible_application_regression" },
+    "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "pullRequest": { "type": "integer", "minimum": 1 },
+    "deployedCommitSha": { "type": "string", "pattern": "^[a-fA-F0-9]{40}$" },
+    "deployment": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "environment": { "type": "string" },
+        "qaUrl": { "type": "string", "format": "uri" }
+      },
+      "required": ["id", "environment", "qaUrl"],
+      "additionalProperties": false
+    },
+    "diagnosis": {
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "rootCause": { "type": "string" },
+        "recommendedFix": { "type": "string" }
+      },
+      "required": ["summary", "rootCause", "recommendedFix"],
+      "additionalProperties": false
+    },
+    "reproductionSteps": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "type": "string", "minLength": 1 } },
+    "failureEvidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "testId": { "type": "string" },
+          "summary": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "logs": { "type": "array", "items": { "type": "object" } }
+        },
+        "required": ["testId", "summary", "evidence", "logs"],
+        "additionalProperties": false
+      }
+    },
+    "prioritizedSonarFindings": { "type": "array", "maxItems": 5, "items": { "type": "object" } },
+    "affectedWorkflows": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["protocol", "taskId", "createdAt", "reason", "repository", "pullRequest", "deployedCommitSha", "deployment", "diagnosis", "reproductionSteps", "failureEvidence", "prioritizedSonarFindings", "affectedWorkflows"],
+  "additionalProperties": false
+}
